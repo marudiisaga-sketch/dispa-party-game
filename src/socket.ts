@@ -1,5 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
 import { AVATAR_OPTIONS, COLOR_OPTIONS, type ProfilePayload } from '../shared/types';
+import { P2PSocketClient } from './p2pSocket';
 
 const SESSION_KEY = 'dispa_session_id';
 const PROFILE_KEY = 'dispa_profile';
@@ -77,10 +78,23 @@ export function setLastRoomCode(code: string | null): void {
   }
 }
 
-export const socket: Socket = io({
-  autoConnect: true,
-  reconnection: true,
-  reconnectionAttempts: Infinity,
-  reconnectionDelay: 600,
-  reconnectionDelayMax: 3000,
-});
+/**
+ * GitHub Pages などの静的ホスティングでは自動的に P2P（PeerJS）モードで稼働。
+ * VITE_TRANSPORT=socketio または Node サーバー環境では Socket.IO モードも利用可能。
+ */
+const useP2P =
+  import.meta.env.VITE_TRANSPORT === 'p2p' ||
+  (typeof window !== 'undefined' &&
+    window.location.hostname.endsWith('.github.io'));
+
+export const isP2PMode = useP2P;
+
+export const socket: Socket | P2PSocketClient = useP2P
+  ? new P2PSocketClient()
+  : io({
+      autoConnect: true,
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 600,
+      reconnectionDelayMax: 3000,
+    });

@@ -80,9 +80,14 @@ export function App() {
       setError(null);
     };
 
+    const handleHostDisconnected = () => {
+      setError('ホストとの接続が切れました。ページを再読み込みするか、もう一度部屋に入り直してください。');
+    };
+
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
     socket.on('room:state', handleRoomState);
+    socket.on('host:disconnected', handleHostDisconnected);
 
     if (socket.connected) handleConnect();
 
@@ -90,6 +95,7 @@ export function App() {
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
       socket.off('room:state', handleRoomState);
+      socket.off('host:disconnected', handleHostDisconnected);
     };
   }, [sessionId]);
 
@@ -176,7 +182,8 @@ export function App() {
 
   const handleCopyInvite = () => {
     if (!room) return;
-    const url = `${window.location.origin}/?room=${room.code}`;
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+    const url = `${baseUrl}?room=${room.code}`;
     copyText(url, 'link', '招待URLをコピーしました！Discordに貼ってね');
   };
 
